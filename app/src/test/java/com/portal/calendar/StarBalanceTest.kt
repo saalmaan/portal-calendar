@@ -22,6 +22,10 @@ class StarBalanceTest {
             StarBalance.of(bank, listOf("a"), newSpends))
     }
 
+    @Test fun `every 50 points adds a star to what chores earned`() =
+        assertEquals(mapOf("a" to 4, "b" to 1, "c" to 0, "d" to 5),
+            StarBalance.withPoints(mapOf("a" to 2, "d" to 5), mapOf("a" to 110, "b" to 99, "c" to 49)))
+
     @Test fun `unticking a chore after spending can leave a debt`() =
         assertEquals(-2, StarBalance.of(emptyMap(), listOf("a"), listOf(Spend("a", 3, StarBalance.APPROVED)))["a"])
 }

@@ -158,9 +158,8 @@
 
   <div class="card" data-page="Rewards" hidden>
     <strong>Rewards</strong>
-    <div style="font-size:13px;color:#737983;margin:6px 0 10px;">Things to spend stars on. Tapping 🎁 next to a name on the board asks for one; the stars are held until you say yes or no. The weekly goal isn't affected.</div>
+    <div style="font-size:13px;color:#737983;margin:6px 0 10px;">Things to spend stars on. Every 50 points earns a star, and so does every chore. Children ask on the Portal, and their stars are held until you say yes or no. Spending never lowers points or the weekly goal.</div>
     <div id="rwRequests"></div>
-    <div id="rwBalances" style="font-size:14px;margin:8px 0;"></div>
     <div id="rwBox"></div>
     <div class="row2" style="margin-top:10px;">
       <input type="text" id="rwTitle" aria-label="Reward" placeholder="e.g. Pick the film" autocomplete="off" style="margin:0;flex:1;min-width:0;">
@@ -169,6 +168,7 @@
     </div>
     <div id="rwMsg" class="msgline"></div>
   </div>
+  <div class="cols" data-page="Rewards" id="rwBalances" hidden></div>
 
   <div class="cols" data-page="Routines" id="routineBox" hidden></div>
   <div class="card" data-page="Routines" hidden>
@@ -1759,9 +1759,18 @@ function renderRewards(st){
       <div class="grow"><div class="cal-name">${esc(who(q.memberId))} wants: ${esc(q.title)}</div><div class="cal-url">${q.cost} ⭐</div></div>
       ${btn('No', {action:'decide', requestId:q.id, ok:false}, 'ghost')}${btn('Yes', {action:'decide', requestId:q.id, ok:true}, '')}
     </div>`).join('');
-  document.getElementById('rwBalances').textContent = st.rewards.length && st.members.length
-    ? 'To spend: ' + st.members.map(m => `${m.name} ${st.balances[m.id] || 0} ⭐`).join(' · ') : '';
-  document.getElementById('rwBox').innerHTML = [...st.rewards].sort((a, b) => a.cost - b.cost).map(r => `
+  const byCost = [...st.rewards].sort((a, b) => a.cost - b.cost), stars = n => n === 1 ? '1 star' : `${n} stars`;
+  document.getElementById('rwBalances').innerHTML = st.members.map(m => {
+    const s = st.scores[m.id], have = Math.max(0, st.balances[m.id] || 0);
+    const bar = part => `<div class="meter"><div style="background:${esc(m.color)};width:${Math.min(100, part * 100)}%"></div></div>`;
+    return `<div class="card"><strong>${esc(m.name)}</strong>
+      <div class="cal-name" style="margin-top:8px;">${stars(have)} to spend</div>
+      <div class="note">${s.points.toLocaleString()} points, ${s.level} level, ${s.found} of ${st.stickers} stickers</div>
+      ${s.left ? bar(s.progress) + `<div class="note">${s.left} points to the next sticker</div>` : ''}
+      ${byCost.map(r => `<div style="margin-top:12px;"><div class="cal-name">${esc(r.icon)} ${esc(r.title)}</div>${bar(have / r.cost)}
+        <div class="note">${have >= r.cost ? `${stars(r.cost)}, can ask now` : `${stars(r.cost - have)} to go`}</div></div>`).join('')}
+    </div>`; }).join('');
+  document.getElementById('rwBox').innerHTML = byCost.map(r => `
     <div class="cal-row"><span style="font-size:20px;">${esc(r.icon)}</span>
       <div class="grow"><div class="cal-name">${esc(r.title)}</div><div class="cal-url">${r.cost} ⭐</div></div>
       <button class="del" aria-label="Remove ${esc(r.title)}" onclick='rewardAct(${esc(JSON.stringify({action:'deleteReward', rewardId:r.id}))})'>✕</button>

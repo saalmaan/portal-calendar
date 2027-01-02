@@ -45,7 +45,7 @@ const TIPS = {
   Today: ['Tap a circle when a job is done. Undo appears for a few seconds.', 'Tap + to type something, or the mic to say it.', 'When a child asks for a reward, answer Yes or No here.'],
   Calendar: ['Switch between Day, Week and Month at the top, and use the arrows to move.', 'Tap Sync to fetch changes now. Otherwise the Portal does it every 15 minutes or so. Google can be slow to pass on changes made elsewhere.', 'Tap a day to see what is on.', 'Tap an event to change or remove it. Repeating events can only be renamed.', 'No Edit button? That calendar is view-only. Connect it under More, Calendars.'],
   Shopping: ['Tap an item once it is in the trolley.', 'Choose the shop you are in to put the list in the order you walk it.', 'Something in the wrong aisle? Tap ⋯ next to it. The app remembers, for that shop.', 'Add more shops, or a photo of a store map, under Your shops.'],
-  Kids: ['Chores earn stars. Routines are daily habits and earn none.', 'Tick things off here or on the Portal, whichever is nearer.', 'Tap Rewards to set what stars can buy.'],
+  Kids: ['Every job earns points, and 50 points make a star. A chore earns a star straight away too.', 'Tick things off here or on the Portal, whichever is nearer.', 'Tap Rewards to set what stars can buy.'],
   More: ['Everything else lives here, including all settings.', 'Choose what the menu shows under Menu.'],
   Chores: ['Pick two or more people to make them take turns.', 'Start rings when it is time to begin. Done by rings only if it is not ticked off.', 'Chore alarms also need to be on under More, Alarms.'],
   Routines: ['Morning, afternoon and evening each reset every day.', 'Fixed time gives an item its own start and end, and rings at the start.', 'Routines only show on the Portal if their tab is on, under More, Portal tabs.'],
@@ -57,7 +57,7 @@ const TIPS = {
 const HELP = [
   ['Things to type or say', ['Dentist Tuesday 3pm', 'Adds an event'], ['Swimming every Thursday 5pm', 'Adds an event that repeats'], ['Milk, eggs, bananas', 'Adds three items to the shopping'], ['Bo tidy your room Saturday', 'Gives Bo a chore'], ['Ann brush teeth morning', 'Adds a daily routine'], ['Chicken wraps on Friday', 'Plans a meal']],
   ['From any calendar app', ['groceries: milk', 'An event with this title goes to the shopping instead'], ['todo: call the plumber', 'Goes to the To-Do list'], ['chore: Bo water the plants', 'Gives Bo a chore on that day']],
-  ['Common questions', ['Chore or routine?', 'Chores earn stars. Routines are daily habits.'], ['Why did it ring twice?', 'It has a start and a finish time. Tick it off to stop the second one.'], ['Added in Google but not on the Portal?', 'Google can take a few hours to pass it on. Events added here show within minutes.'], ['The mic does nothing', 'It needs AI turned on, under More, AI and voice. It also needs the secure address, which the mic button sets up.']],
+  ['Common questions', ['Chore or routine?', 'Chores are jobs that earn a star each. Routines are daily habits that earn points, and 50 points make a star.'], ['Why did it ring twice?', 'It has a start and a finish time. Tick it off to stop the second one.'], ['Added in Google but not on the Portal?', 'Google can take a few hours to pass it on. Events added here show within minutes.'], ['The mic does nothing', 'It needs AI turned on, under More, AI and voice. It also needs the secure address, which the mic button sets up.']],
 ];
 
 // ----- small helpers -----
@@ -463,7 +463,7 @@ function kids() {
     <div class="cols">${members.map(m => {
       const mine = chores.filter(c => c.memberId === m.id), habits = routines.filter(c => c.memberId === m.id), stars = choreStatus.stars[m.id] || 0, goal = choreStatus.goals[m.id] || 10;
       return `<div class="card"><div style="display:flex;align-items:center;gap:12px"><span class="face" style="background:${esc(m.color)};color:${textOn(m.color, 'auto')}" aria-hidden="true">${esc([...m.name][0] || '')}</span>
-        <span class="what"><b style="font-size:19px">${esc(m.name)}</b><small>${rewards.rewards.length ? `${rewards.balances[m.id] || 0} stars to spend` : 'This week'}</small></span><span style="text-align:right"><b style="font-size:19px">${stars} / ${goal}</b><span class="note">stars</span></span></div>
+        <span class="what"><b style="font-size:19px">${esc(m.name)}</b><small>${rewards.scores ? `${rewards.scores[m.id]?.points || 0} points, ${Math.max(0, rewards.balances[m.id] || 0)} ⭐ to spend` : ''}</small></span><span style="text-align:right"><b style="font-size:19px">${stars} / ${goal}</b><span class="note">stars this week</span></span></div>
         <div class="meter"><div style="background:${esc(m.color)};width:${Math.min(100, stars / goal * 100)}%"></div></div>
         ${mine.map(c => tickRow(choreStatus.doneToday.includes(c.id), `${c.icon || '⭐'} ${c.title}`, '', `tick('chores', '${esc(c.id)}')`)).join('')}
         ${Object.keys(SECTION_ICON).map(sec => { const part = ofSection(habits, sec); return part.length ? `<h3 class="part">${SECTION_ICON[sec]} ${SECTION_NAME[sec]}</h3>` +
@@ -514,7 +514,7 @@ const KINDS = {
   Event: ['What and when?', 'Dentist Tuesday 3pm', 'Write the day and time as you would say them. Add “every week” to repeat it.'],
   Shopping: ['What do you need?', 'Milk, eggs, bananas', 'Put commas between items.'],
   Chore: ['What needs doing, and who by?', 'Bo tidy your room Saturday', 'Start with a name. Finished chores earn stars.'],
-  Routine: ['Which habit, and who for?', 'Ann brush teeth morning', 'Comes back every day and earns no stars. Say morning, afternoon or evening.'],
+  Routine: ['Which habit, and who for?', 'Ann brush teeth morning', 'Comes back every day and earns points. Say morning, afternoon or evening.'],
   Meal: ['What are you eating?', 'Chicken wraps on Friday', 'It goes in as dinner unless you say breakfast, lunch or snack.'],
   Birthday: ['Whose birthday?', 'Ann 12 January 2018', 'Leave out the year to hide their age.']};
 let kind = 'Event';

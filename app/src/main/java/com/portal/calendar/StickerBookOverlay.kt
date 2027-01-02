@@ -4,7 +4,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.text.InputType
 import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -16,21 +19,26 @@ internal class StickerBookOverlay(
     private val portrait: Boolean,
     /** Runs the action once the kid's own PIN (if any) has been entered. */
     private val asKid: (memberId: String, action: () -> Unit) -> Unit,
+    /** Runs the action once the kid-lock PIN (if any) has been entered. */
+    private val asParent: (action: () -> Unit) -> Unit,
     /** The reward shop, where a grown-up can say yes. */
     private val openRewards: (memberId: String) -> Unit
 ) : KidsView(ctx) {
     val overlay = scrim { close() }
     private var memberId = ""
+    /** True while a grown-up is typing a new reward. */
+    private var adding = false
 
     fun close(): Boolean = (overlay.visibility == View.VISIBLE).also { overlay.visibility = View.GONE }
 
     fun show(memberId: String) {
         this.memberId = memberId
+        adding = false
         render("")
     }
 
     /** Family data changed, maybe from a phone. */
-    fun refresh() { if (overlay.visibility == View.VISIBLE) render("") }
+    fun refresh() { if (overlay.visibility == View.VISIBLE && !adding) render("") }
 
     private fun render(message: String) {
         overlay.removeAllViews()
@@ -54,7 +62,7 @@ internal class StickerBookOverlay(
             }, lp(MATCH, WRAP))
             addView(LinearLayout(ctx).apply {
                 orientation = if (portrait) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
-                addView(rewards(message), if (portrait) lp(MATCH, 0, .7f) else lp(330, MATCH))
+                addView(if (adding) newReward() else rewards(message), if (portrait) lp(MATCH, 0, .7f) else lp(330, MATCH))
                 addView(stickers(score, pace, level), if (portrait) lp(MATCH, 0, 1f, top = 14) else lp(0, MATCH, 1f, left = 18))
             }, lp(MATCH, 0, 1f, top = 12))
         }, FrameLayout.LayoutParams(MATCH, MATCH).apply { setMargins(dp(36), dp(28), dp(36), dp(28)) })
@@ -69,6 +77,7 @@ internal class StickerBookOverlay(
             it.optString("memberId") == memberId && it.optString("status") == StarBalance.PENDING }
         val ink = KidsStyle.INK
         addView(text("${stars(stars)} to spend", 23f, ink))
+        addView(text("Every ${StarBalance.POINTS} points or finished chore is a star", 16f, ink, 600), lp(MATCH, WRAP, top = 4))
         if (message.isNotEmpty()) addView(text(message, 18f, ink, 600), lp(MATCH, WRAP, top = 6))
         val cards = column {
             fun card(title: String, note: String, more: LinearLayout.() -> Unit) = addView(column {
@@ -91,10 +100,56 @@ internal class StickerBookOverlay(
                     else addView(bar(maxOf(stars, 0) / cost.toFloat(), 0xFFE4DFF0.toInt()), lp(MATCH, 12, top = 9))
                 }
             }
-            if (rewards.isEmpty()) addView(text("No rewards yet. A grown-up can add some on the phone page.", 18f, ink, 600),
+            if (rewards.isEmpty()) addView(text("No rewards yet. Ask a grown-up to add one.", 18f, ink, 600),
                 lp(MATCH, WRAP, top = 10))
         }
         addView(ScrollView(ctx).apply { isVerticalScrollBarEnabled = false; addView(cards) }, lp(MATCH, 0, 1f))
+        addView(pill("Add a reward", false, 54) { asParent { adding = true; render("") } }, lp(MATCH, 54, top = 10))
+    }
+
+    /** What a reward is called and costs. Everyone in the family can ask for it. */
+    private fun newReward() = column {
+        val ink = KidsStyle.INK
+        fun input(hint: String, type: Int) = EditText(ctx).apply {
+            this.hint = hint
+            inputType = type
+            textSize = 20f
+            typeface = KidsStyle.font(ctx, 600)
+            setTextColor(ink)
+            setHintTextColor(0xB3231942.toInt())
+            background = rounded(Color.WHITE, 26)
+            setPadding(dp(18), 0, dp(18), 0)
+        }
+        val title = input("Pick the film", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val cost = input("10", InputType.TYPE_CLASS_NUMBER)
+        cost.id = View.generateViewId()
+        title.nextFocusForwardId = cost.id // the keyboard's Next
+        title.nextFocusDownId = cost.id // Enter, and a remote
+        val problem = text("", 17f, ink, 600)
+        fun done() {
+            ctx.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(title.windowToken, 0)
+            adding = false
+            render("")
+        }
+        addView(text("New reward for everyone", 23f, ink))
+        addView(text("What is it?", 18f, ink, 600), lp(MATCH, WRAP, top = 10))
+        addView(title, lp(MATCH, 56, top = 4))
+        addView(text("How many stars?", 18f, ink, 600), lp(MATCH, WRAP, top = 10))
+        addView(cost, lp(MATCH, 56, top = 4))
+        addView(row {
+            addView(pill("Cancel", false, 54) { done() }, lp(WRAP, 54))
+            val add = pill("Add", true, 54) {
+                val stars = cost.text.toString().toIntOrNull() ?: 0
+                if (title.text.isBlank() || stars !in 1..999) problem.text = "Enter a name, and 1 to 999 stars"
+                else runCatching {
+                    Rewards.mutate(ctx, JSONObject().put("action", "addReward").put("title", "${title.text}").put("cost", stars))
+                }.fold({ done() }, { problem.text = it.message })
+            }
+            addView(add, lp(0, 54, 1f, left = 10))
+            cost.setOnEditorActionListener { _, _, _ -> add.performClick() }
+        }, lp(MATCH, WRAP, top = 14))
+        addView(problem, lp(MATCH, WRAP, top = 8))
+        title.requestFocus()
     }
 
     private fun stars(n: Int) = if (n == 1) "1 star" else "$n stars"

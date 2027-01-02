@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * Things kids can spend their chore stars on. A kid asks, which holds the stars, and a
+ * Things kids can spend their stars on. Chores earn stars, and so do points ([StarBalance.POINTS]). A kid asks, which holds the stars, and a
  * parent approves or declines. Spending never touches the weekly goal, which counts
  * stars earned.
  *
@@ -20,10 +20,12 @@ object Rewards {
 
     private const val KEEP_MS = 60L * 24 * 3600 * 1000
 
-    private fun balances(ctx: Context): Map<String, Int> = StarBalance.of(
-        Data.readArray(ctx, BANK).objects().associate { it.optString("memberId") to it.optInt("stars") },
-        Chores.starLog(ctx),
-        Data.readArray(ctx, REQUESTS).objects().map(::spend))
+    private fun balances(ctx: Context, scores: Map<String, StickerBook.Score>): Map<String, Int> = StarBalance.withPoints(
+        StarBalance.of(
+            Data.readArray(ctx, BANK).objects().associate { it.optString("memberId") to it.optInt("stars") },
+            Chores.starLog(ctx),
+            Data.readArray(ctx, REQUESTS).objects().map(::spend)),
+        scores.mapValues { it.value.points })
 
     private fun spend(o: JSONObject) =
         StarBalance.Spend(o.optString("memberId"), o.optInt("cost"), o.optString("status"))
@@ -41,10 +43,20 @@ object Rewards {
     }
 
     fun statusJson(ctx: Context): String {
+        val scores = Stickers.scores(ctx)
         val balances = JSONObject()
-        balances(ctx).forEach { (id, n) -> balances.put(id, n) }
+        balances(ctx, scores).forEach { (id, n) -> balances.put(id, n) }
+        val standing = JSONObject()
+        for (m in Members.all(ctx)) {
+            val score = scores[m.id] ?: StickerBook.Score()
+            val pace = StickerBook.pace(score.points)
+            standing.put(m.id, JSONObject().put("points", score.points)
+                .put("level", StickerBook.LEVELS[pace.level].name).put("left", pace.left)
+                .put("progress", pace.progress.toDouble()).put("found", StickerBook.found(score)))
+        }
         return JSONObject().put("rewards", Data.readArray(ctx, FILE))
             .put("requests", Data.readArray(ctx, REQUESTS)).put("balances", balances)
+            .put("scores", standing).put("stickers", StickerBook.TOTAL).put("pointsPerStar", StarBalance.POINTS)
             .put("members", JSONArray(Members.publicJson(ctx))).toString()
     }
 
@@ -67,7 +79,7 @@ object Rewards {
                     .firstOrNull { it.optString("id") == action.getString("rewardId") }
                     ?: throw IllegalArgumentException("that reward is gone")
                 val cost = reward.getInt("cost")
-                val have = balances(ctx)[member.id] ?: 0
+                val have = balances(ctx, Stickers.scores(ctx))[member.id] ?: 0
                 if (have < cost) throw IllegalArgumentException("${member.name} needs ${cost - have} more ⭐")
                 // The title and cost are copied, so changing the reward later can't change this.
                 Data.mutate(ctx, REQUESTS) { it.put(JSONObject()

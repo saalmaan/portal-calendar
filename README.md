@@ -78,7 +78,7 @@ other in step over Wi-Fi — no account, no cloud.
   The calendar (by day, week or month), chores, routines, lists, meals and settings open in the
   same style. By day, an event sits with the person its title mentions or its calendar is named after.
 - **Points, stickers and gems** — on the kids' home, a routine is worth 10 points, a chore 20,
-  and finishing a part of the day 20 more. Points never go down when stars are spent. They
+  and finishing a part of the day 20 more. Every 50 points also earns a star to spend, and points never go down when stars are spent. They
   earn bronze, silver, gold and platinum stickers over about six months, and now and then a
   job hides a rare gem. Scores are in backups and shared between synced Portals.
 - **Rewards** — set what stars can buy ("Pick the film", 15 ⭐). A kid taps 🎁 by their
@@ -94,7 +94,7 @@ other in step over Wi-Fi — no account, no cloud.
   lunch, brush teeth, shoes on — grouped by time of day (**morning / afternoon /
   evening / anytime**) so a column reads like a real morning list.
 - Works just like chores (per-member or several at once, repeating weekdays or
-  one-time, add on the board or the page, long-press to remove) — but with no stars:
+  one-time, add on the board or the page, long-press to remove) — but with points instead of a star each:
   each member's header shows a simple **done-so-far progress bar**, and everything
   resets the next morning. Finishing the list is the point.
 - **Edit** any item with ✎ on the setup page; today's tick stays.

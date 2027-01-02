@@ -524,7 +524,7 @@ class BoardController(private val baseCtx: Context) {
         root.addView(choreOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         rewardsOverlay = RewardsOverlay(ctx, asKid = ::askKid, asParent = { requirePin(it) })
         if (kids != null) {
-            bookOverlay = StickerBookOverlay(ctx, isPortrait(), ::askKid) { rewardsOverlay.show(it) }
+            bookOverlay = StickerBookOverlay(ctx, isPortrait(), ::askKid, { requirePin(it) }) { rewardsOverlay.show(it) }
                 .also { root.addView(it.overlay, FrameLayout.LayoutParams(MATCH, MATCH)) }
             cheerOverlay = StickerCheer(ctx)
         }
